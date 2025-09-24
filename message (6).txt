@@ -1,0 +1,65 @@
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+
+local player = game.Players.LocalPlayer
+local sensorGoals = Workspace.SensorGoals:GetChildren()
+
+if #sensorGoals >= 2 then
+    local g2 = sensorGoals[2]
+    g2.Size = Vector3.new(0.75, 12.65000057220459, 37.35000228881836)
+    g2.CFrame = CFrame.new(-455, 7.36244917, -66.5064545, 1, 0, 0, 0, 1, 0, 0, 0, 1)
+end
+
+if Workspace.SensorGoals:FindFirstChild("SensorGoal") then
+    local g1 = Workspace.SensorGoals.SensorGoal
+    g1.Size = Vector3.new(0.75, 12.65000057220459, 37.35000228881836)
+    g1.CFrame = CFrame.new(261, 7.36244917, -66.5241089, 1, 0, 0, 0, 1, 0, 0, 0, 1)
+end
+
+local function findClosestTarget()
+    local character = player.Character or player.CharacterAdded:Wait()
+    local hrp = character:WaitForChild("HumanoidRootPart")
+    local charPos = hrp.Position
+    local targets = {}
+
+    if Workspace:FindFirstChild("AIGKRED") then
+        local t = Workspace.AIGKRED:FindFirstChild("Torso")
+        if t then table.insert(targets, t) end
+    end
+    if Workspace:FindFirstChild("AIGKWHITE") then
+        local t = Workspace.AIGKWHITE:FindFirstChild("Torso")
+        if t then table.insert(targets, t) end
+    end
+    for _, goal in ipairs(sensorGoals) do
+        table.insert(targets, goal)
+    end
+
+    local closest, shortest = nil, math.huge
+    for _, t in ipairs(targets) do
+        local d = (t.Position - charPos).Magnitude
+        if d < shortest then
+            shortest = d
+            closest = t
+        end
+    end
+    return closest
+end
+
+local function instantTurnToTarget()
+    local character = player.Character or player.CharacterAdded:Wait()
+    local hrp = character:WaitForChild("HumanoidRootPart")
+    local target = findClosestTarget()
+    if target then
+        local pos = hrp.Position
+        local dir = (target.Position - pos).Unit
+        local opp = pos - dir
+        hrp.CFrame = CFrame.new(pos, Vector3.new(opp.X, pos.Y, opp.Z))
+    end
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.R then
+        instantTurnToTarget()
+    end
+end)
